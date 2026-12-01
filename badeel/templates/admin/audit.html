@@ -3,14 +3,17 @@
 {% block content %}
 {% include "admin/_nav.html" %}
 <h1 class="page-h">{{ _('Change log', 'سجل التغييرات') }}</h1>
-<p class="muted">{{ _('Every change made by an admin or a pharmacist: who, what and when.', 'كل تغيير قام به أدمن أو صيدلي: من، ماذا، ومتى.') }}</p>
+<p class="muted">{{ _('Every change made by an admin or a pharmacist: who, what and when.', 'كل تغيير قام به أدمن أو صيدلي: من، ماذا، ومتى.') }}
+  {{ _('Each row is chained to the one before it with SHA-256, so a row that is edited, deleted or moved is detected.', 'كل سطر مربوط باللي قبله بـ SHA-256، فأي سطر يتعدّل أو يتمسح أو يتنقل مكانه بيتكشف.') }}</p>
+{% from "admin/_audit_status.html" import log_status with context %}
+{{ log_status(log_check) }}
 {% if rows %}
 <div class="table-scroll">
 <table class="table">
-  <thead><tr><th>{{ _('Time (UTC)', 'الوقت (UTC)') }}</th><th>{{ _('User', 'المستخدم') }}</th><th>{{ _('Action', 'الإجراء') }}</th><th>{{ _('Detail', 'التفاصيل') }}</th></tr></thead>
+  <thead><tr><th>#</th><th>{{ _('Time (UTC)', 'الوقت (UTC)') }}</th><th>{{ _('User', 'المستخدم') }}</th><th>{{ _('Action', 'الإجراء') }}</th><th>{{ _('Detail', 'التفاصيل') }}</th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr><td dir="ltr">{{ r.created_at }}</td><td>{{ r.user_name or _('Deleted user', 'مستخدم محذوف') }}</td><td dir="ltr"><span class="badge">{{ r.action }}</span></td><td dir="ltr">{{ r.detail }}</td></tr>
+    <tr{% if not log_check.ok and r.id == log_check.bad_id %} class="tampered"{% endif %}><td class="num" dir="ltr">{{ r.id }}</td><td dir="ltr">{{ r.created_at }}</td><td>{{ r.user_name or _('Deleted user', 'مستخدم محذوف') }}</td><td dir="ltr"><span class="badge">{{ r.action }}</span></td><td dir="ltr">{{ r.detail }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

@@ -30,6 +30,11 @@
   {% if not stats.drugs %}<li><a href="{{ url_for('admin.import_data') }}">{{ _('The database is empty: import a CSV file', 'قاعدة البيانات فارغة: استورد ملف CSV') }}</a></li>{% endif %}
 </ul>
 
+{% from "admin/_audit_status.html" import log_status with context %}
+<h2 class="section-title">{{ icon('shield') }}{{ _('Change log integrity', 'سلامة سجل التغييرات') }}</h2>
+{{ log_status(log_check) }}
+<p class="muted"><a href="{{ url_for('admin.audit_log') }}">{{ _('Open the change log', 'افتح سجل التغييرات') }}</a></p>
+
 <section class="panel model-panel" aria-labelledby="h-model">
   <h2 id="h-model">{{ _('Search model', 'موديل البحث') }}</h2>
   {% if model %}

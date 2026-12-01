@@ -197,10 +197,10 @@ def log_event(kind, detail=""):
 
 
 def audit(action, detail=""):
-    db.execute(
-        "INSERT INTO audit_log (user_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-        (g.user["id"] if g.get("user") else None, action, str(detail)[:500], db.now()),
-    )
+    """Record who changed what. Each row is chained to the one before it, so
+    editing, deleting or reordering rows later is detected (services/auditchain.py)."""
+    from .services import auditchain
+    auditchain.append(g.user["id"] if g.get("user") else None, action, str(detail)[:500], db.now())
 
 
 def ip_is_throttled():
