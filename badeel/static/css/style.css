@@ -531,3 +531,6 @@ a.stat:hover { border-color: var(--neon); box-shadow: var(--glow); color: inheri
               border-radius: var(--radius); background: var(--surface); border: 1px dashed var(--line-strong); }
 .notify-text { flex: 1 1 18rem; }
 .js .notify-bar.needs-js:not([hidden]) { display: flex; }
+
+/* change log: the first row that breaks the hash chain */
+.table tr.tampered td { background: var(--danger-bg); color: var(--danger); font-weight: 600; }

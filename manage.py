@@ -21,6 +21,8 @@
     python manage.py install-model FILE   use a search model trained elsewhere (search_model.json)
     python manage.py send-reminders       send medicine reminders that are due (run every 5 minutes)
     python manage.py send-reminders --loop 300    keep running, checking every 300 seconds
+    python manage.py verify-audit-log     check that no change-log row was edited, deleted or reordered
+    python manage.py anchor-audit-log     save the change log's last hash now (normally once a day)
 """
 import argparse
 import getpass
@@ -31,7 +33,7 @@ import sys
 from flask import current_app
 
 from badeel import create_app, db, security
-from badeel.services import conditions, coverage, export, importer, reminders, interactions, labels, ranker, search, sources
+from badeel.services import auditchain, conditions, coverage, export, importer, reminders, interactions, labels, ranker, search, sources
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -167,6 +169,7 @@ def cmd_reset_demo(args):
     for table in ("favorites", "search_history", "security_events", "audit_log",
                   "drug_ingredients", "drugs", "ingredients"):
         db.execute(f"DELETE FROM {table}")
+    auditchain.clear_anchors()          # the log is emptied on purpose, so old anchors no longer apply
     db.execute("DELETE FROM users WHERE role != 'admin'")
     db.execute("UPDATE users SET failed_logins = 0, locked_until = NULL")
     report = _load_sample()
@@ -176,6 +179,30 @@ def cmd_reset_demo(args):
     cmd_train_model(None)
     print()
     cmd_demo_users(None)
+
+
+def cmd_verify_audit_log(_args):
+    """Exit code 0 when the change log is intact, 1 when it was tampered with."""
+    result = auditchain.verify()
+    print(auditchain.describe(result, lambda en, ar: en))
+    if not result["ok"]:
+        sys.exit(1)
+    anchor = auditchain.write_anchor()
+    if anchor:
+        print(f"Today's anchor saved: row {anchor['last_id']}, {anchor['last_hash'][:16]}... "
+              f"in {auditchain.anchor_file()}")
+
+
+def cmd_anchor_audit_log(_args):
+    result = auditchain.verify()
+    if not result["ok"]:
+        sys.exit("Not anchored: " + auditchain.describe(result, lambda en, ar: en))
+    anchor = auditchain.write_anchor(force=True)
+    if anchor:
+        print(f"Anchor saved: row {anchor['last_id']}, hash {anchor['last_hash']}")
+        print(f"File: {auditchain.anchor_file()}  (copy it somewhere outside this server)")
+    else:
+        print("Nothing new to anchor.")
 
 
 def cmd_peek_users(_args):
@@ -348,6 +375,8 @@ def main():
     p.add_argument("dir")
     p.set_defaults(func=cmd_export_dataset)
     sub.add_parser("enrichment-report").set_defaults(func=cmd_enrichment_report)
+    sub.add_parser("verify-audit-log").set_defaults(func=cmd_verify_audit_log)
+    sub.add_parser("anchor-audit-log").set_defaults(func=cmd_anchor_audit_log)
     args = parser.parse_args()
 
     app = create_app()

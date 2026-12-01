@@ -97,7 +97,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
     user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
     action      TEXT NOT NULL,
     detail      TEXT,
-    created_at  TEXT NOT NULL
+    created_at  TEXT NOT NULL,
+    row_hash    TEXT          -- SHA-256(previous row_hash + this row): see services/auditchain.py
 );
 
 CREATE TABLE IF NOT EXISTS settings (

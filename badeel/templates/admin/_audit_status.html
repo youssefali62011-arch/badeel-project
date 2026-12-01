@@ -1,0 +1,6 @@
+{% macro log_status(c) %}
+<div class="alert {{ 'ok' if c.ok else 'danger' }}" role="{{ 'status' if c.ok else 'alert' }}" id="audit-integrity">
+  <strong>{{ c.message }}</strong>
+  {% if not c.ok %}<br>{{ _('Do not change anything in the database: keep a copy of it as evidence and check who had access to the server.', 'ما تعدّلش أي حاجة في الداتابيز: خد نسخة منها كدليل، وشوف مين كان معاه صلاحية على السيرفر.') }}{% endif %}
+</div>
+{% endmacro %}

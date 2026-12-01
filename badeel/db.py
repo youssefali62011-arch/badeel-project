@@ -55,6 +55,10 @@ def init_db():
         execute("ALTER TABLE users ADD COLUMN conditions_enc TEXT")
     if "pack_count" not in {r["name"] for r in query("PRAGMA table_info(drugs)")}:
         execute("ALTER TABLE drugs ADD COLUMN pack_count INTEGER")
+    if "row_hash" not in {r["name"] for r in query("PRAGMA table_info(audit_log)")}:
+        execute("ALTER TABLE audit_log ADD COLUMN row_hash TEXT")
+    from badeel.services import auditchain       # imported here: it imports this module
+    auditchain.backfill()                        # an older log gets its chain once
     commit()
 
 

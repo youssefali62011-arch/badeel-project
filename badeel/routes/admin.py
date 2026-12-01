@@ -5,7 +5,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
                    request, send_file, url_for)
 
 from .. import db, security
-from ..services import importer, ranker, search
+from ..services import auditchain, importer, ranker, search
 from ..services.normalize import DATA_DIR, FORM_LABELS
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -44,7 +44,16 @@ def dashboard():
     model_stale = bool(model and model["data_version"] != db.get_setting("data_version", "0"))
     return render_template("admin/dashboard.html", stats=stats, no_alt=no_alt,
                            top_searches=top_searches, events=events, model=model,
-                           model_stale=model_stale)
+                           model_stale=model_stale, log_check=_check_audit_log())
+
+
+def _check_audit_log():
+    """Verify the change log's hash chain; anchor it (once a day) only when it is intact."""
+    result = auditchain.verify()
+    if result["ok"]:
+        auditchain.write_anchor()
+    result["message"] = auditchain.describe(result, tr)
+    return result
 
 
 @bp.route("/train-model", methods=["POST"])
@@ -227,4 +236,4 @@ def audit_log():
     rows = db.query(
         "SELECT a.*, u.name AS user_name, u.email AS user_email FROM audit_log a "
         "LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 200")
-    return render_template("admin/audit.html", rows=rows)
+    return render_template("admin/audit.html", rows=rows, log_check=_check_audit_log())
